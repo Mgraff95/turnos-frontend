@@ -335,7 +335,10 @@ export default function AdminPage() {
       motivo: b.motivo || '',
       todoElDia: !(b.hora_inicio && b.hora_fin),
       hora_inicio: b.hora_inicio || '',
-      hora_fin: b.hora_fin || ''
+      hora_fin: b.hora_fin || '',
+      // '' es "todo el estudio", igual que en el form de alta. Se guarda como
+      // string porque el value de un <select> siempre lo es.
+      profesional_id: b.profesional_id === null || b.profesional_id === undefined ? '' : String(b.profesional_id)
     });
   };
   const handleEditarBloque = async (e) => {
@@ -345,7 +348,8 @@ export default function AdminPage() {
         fecha: editandoBloque.fecha,
         motivo: editandoBloque.motivo,
         hora_inicio: editandoBloque.todoElDia ? '' : editandoBloque.hora_inicio,
-        hora_fin: editandoBloque.todoElDia ? '' : editandoBloque.hora_fin
+        hora_fin: editandoBloque.todoElDia ? '' : editandoBloque.hora_fin,
+        profesional_id: editandoBloque.profesional_id
       };
       await api.patch(`/api/horarios/bloques-cerrados/${editandoBloque.id}`, payload, headers());
       setEditandoBloque(null);
@@ -1238,8 +1242,11 @@ export default function AdminPage() {
           <div key={b.id} className="card">{editandoBloque?.id === b.id ? (
             <form onSubmit={handleEditarBloque} className="space-y-4">
               <div className="flex items-center justify-between"><h4 className="font-semibold text-[#8B6F5E]">Editar bloqueo</h4><button type="button" onClick={() => setEditandoBloque(null)} className="text-xs text-[#A89585] hover:text-[#8B6F5E] cursor-pointer">✕ Cerrar</button></div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
                 <div><label className="text-xs text-[#A89585] mb-1 block">Fecha</label><input type="date" value={editandoBloque.fecha} onChange={e => setEditandoBloque({...editandoBloque, fecha: e.target.value})} className="input-field" required /></div>
+                {/* Una profesional dada de baja se sigue ofreciendo si el bloqueo es suyo:
+                    si no, el select caeria en "Todo el estudio" sin que nadie lo haya elegido. */}
+                <div><label className="text-xs text-[#A89585] mb-1 block">A quién afecta</label><select value={editandoBloque.profesional_id} onChange={e => setEditandoBloque({...editandoBloque, profesional_id: e.target.value})} className="input-field"><option value="">Todo el estudio</option>{profesionales.filter(p => p.activo || String(p.id) === String(editandoBloque.profesional_id)).map(p => <option key={p.id} value={p.id}>Solo {p.nombre}{p.activo ? '' : ' (inactiva)'}</option>)}</select></div>
                 <div><label className="text-xs text-[#A89585] mb-1 block">Motivo</label><input type="text" value={editandoBloque.motivo} onChange={e => setEditandoBloque({...editandoBloque, motivo: e.target.value})} placeholder="Ej: Feriado" className="input-field" /></div>
               </div>
               <label className="flex items-center gap-2 cursor-pointer">
