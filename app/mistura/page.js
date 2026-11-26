@@ -44,13 +44,20 @@ export default function MisTurnosPage() {
       .then(res => setBloqueosDiaCompleto(
         (res.data || [])
           .filter(b => !b.hora_inicio || !b.hora_fin)
-          .map(b => String(b.fecha).split('T')[0])
+          .map(b => ({ fecha: String(b.fecha).split('T')[0], profesional_id: b.profesional_id ?? null }))
       ))
       .catch(() => {});
     api.get('/api/servicios')
       .then(res => setServicios(res.data || []))
       .catch(() => {});
   }, []);
+
+  // Los dias cerrados que le tocan a una profesional: los del estudio entero
+  // (profesional_id null) mas los suyos. Un dia que cerro otra profesional NO
+  // cierra el suyo. Espeja el filtro del backend (availability.js).
+  const diasCerradosDe = (profId) => bloqueosDiaCompleto
+    .filter(b => b.profesional_id === null || b.profesional_id === profId)
+    .map(b => b.fecha);
 
   // Horarios libres del dia elegido, para el servicio ELEGIDO (que puede no ser
   // el que el turno tiene) y excluyendo este mismo turno: su propio horario no
@@ -442,7 +449,7 @@ export default function MisTurnosPage() {
 
                         <CalendarioFechas
                           rangos={horariosConfig.filter(h => h.profesional_id === (preview ? preview.profesional.id : turno.profesional_id))}
-                          bloqueosDiaCompleto={bloqueosDiaCompleto}
+                          bloqueosDiaCompleto={diasCerradosDe(preview ? preview.profesional.id : turno.profesional_id)}
                           onElegir={setNuevaFecha}
                         />
                       </>

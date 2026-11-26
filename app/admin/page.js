@@ -555,8 +555,14 @@ export default function AdminPage() {
     .filter(t => filtroProfesional === null || t.profesional_id === filtroProfesional)
     .forEach(t => { const key = t.fecha.split('T')[0]; (turnosPorFechaCal[key] = turnosPorFechaCal[key] || []).push(t); });
  
+  // Mismo criterio que los turnos de arriba: filtroProfesional null = todas las
+  // agendas juntas. Un bloqueo del estudio entero (profesional_id null) se
+  // pinta siempre; el de una profesional, solo cuando se la esta mirando. Sin
+  // esto, filtrar por una mostraba igual los bloqueos de las otras.
   const bloquesPorFechaCal = {};
-  bloques.forEach(b => { const key = b.fecha.split('T')[0]; (bloquesPorFechaCal[key] = bloquesPorFechaCal[key] || []).push(b); });
+  bloques
+    .filter(b => filtroProfesional === null || b.profesional_id === null || b.profesional_id === filtroProfesional)
+    .forEach(b => { const key = b.fecha.split('T')[0]; (bloquesPorFechaCal[key] = bloquesPorFechaCal[key] || []).push(b); });
  
   const horaAMinCal = (h) => { const [hh, mm] = h.split(':').map(Number); return hh * 60 + mm; };
   const minAHoraCal = (m) => `${Math.floor(m / 60).toString().padStart(2, '0')}:00`;

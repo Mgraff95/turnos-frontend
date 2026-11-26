@@ -157,7 +157,7 @@ const [nombre, setNombre] = useState('');
       .then(res => setBloqueosDiaCompleto(
         (res.data || [])
           .filter(b => !b.hora_inicio || !b.hora_fin)
-          .map(b => String(b.fecha).split('T')[0])
+          .map(b => ({ fecha: String(b.fecha).split('T')[0], profesional_id: b.profesional_id ?? null }))
       ))
       .catch(() => {});
   }, []);
@@ -169,12 +169,19 @@ const [nombre, setNombre] = useState('');
   const hoy = startOfToday();
 
   // La profesional de la reserva: sus dias son los que se pueden elegir.
-  const rangosDeLaProfesional = (() => {
-    const prof = serviciosSeleccionados[0]?.profesional_id ?? null;
-    return prof === null
-      ? horariosConfig
-      : horariosConfig.filter(h => h.profesional_id === prof);
-  })();
+  const profesionalDeLaReserva = serviciosSeleccionados[0]?.profesional_id ?? null;
+  const rangosDeLaProfesional = profesionalDeLaReserva === null
+    ? horariosConfig
+    : horariosConfig.filter(h => h.profesional_id === profesionalDeLaReserva);
+
+  // Los dias cerrados que le tocan a ESTA profesional: los del estudio entero
+  // (profesional_id null) mas los suyos. Un dia que cerro otra profesional NO
+  // cierra el suyo. Espeja el filtro del backend (availability.js), que ya
+  // devuelve horarios esos dias: sin esto el calendario los apagaba igual y la
+  // clienta nunca llegaba a verlos.
+  const diasCerradosDeLaProfesional = bloqueosDiaCompleto
+    .filter(b => b.profesional_id === null || b.profesional_id === profesionalDeLaReserva)
+    .map(b => b.fecha);
 
  
   // Detectar si faltan franjas
@@ -930,7 +937,7 @@ setServiciosSeleccionados(prev =>
               <p className="font-medium mb-3">Elegí una fecha</p>
               <CalendarioFechas
                 rangos={rangosDeLaProfesional}
-                bloqueosDiaCompleto={bloqueosDiaCompleto}
+                bloqueosDiaCompleto={diasCerradosDeLaProfesional}
                 onElegir={setFechaSeleccionada}
               />
             </div>
